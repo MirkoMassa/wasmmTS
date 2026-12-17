@@ -1,62 +1,53 @@
-<img src="https://i.imgur.com/DR3bkAe.png"  width="230" height="230" align="right"/>
+<img src="https://i.imgur.com/DR3bkAe.png"  width="200" height="200" align="right"/>
 
-# wasmmTS - A time travel .wasm interpreter
+# wasmmTS — a time-travel WebAssembly interpreter
 
+![Status: archived](https://img.shields.io/badge/status-archived-lightgrey?style=for-the-badge)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?style=for-the-badge&logo=WebAssembly&logoColor=white)](https://webassembly.org/)
-[![Typescript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Nodejs](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![Immerjs](https://svgshare.com/i/riM.svg)](https://immerjs.github.io/immer/)
-<br/>
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://it.reactjs.org/)
-[![Expressjs](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Immer](https://img.shields.io/badge/Immer-00E7C3?style=for-the-badge)](https://immerjs.github.io/immer/)
+[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://github.com/MirkoMassa/wasmmts-gui)
 
-## What's the deal?
+A WebAssembly interpreter written from scratch in TypeScript, straight from the
+[official specification](https://webassembly.github.io/spec/core/). It parses `.wasm` binaries, runs them on its
+own stack machine, and records **every single step** of the execution so you can move back and forth through it
+in a [React debugger](https://github.com/MirkoMassa/wasmmts-gui).
 
-wasmmTS is just a parser => evaluator => executor of WebAssembly .wasm binary files with a basic interface made in React. The difference between this and other interpreters is that you can see every step of the stack, memory and more. <br>
-Definitely the most challenging and complete project I've ever done, I'm planning on doing videos where I explain what I've done step by step.
-
-## How does it work? [Try the demo!](https://www.mirkomassa.com)
+> **About this project.** I built wasmmTS in 2023, before starting university and before AI coding tools, as a
+> learning project. It's a toy: it reimplements, slower and less correctly, what every browser already does
+> natively, and nobody should use it to actually run WebAssembly. It is archived and no longer maintained.
+>
+> It was still the biggest test I'd taken on at the time: about 150 commits over six months, 5,000 lines of
+> TypeScript and 1,000 lines of tests, all written by reading the spec. Most of what I know about binary formats,
+> stack machines and debugging I learned here.
 
 ![](https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjNlMmNlZjRiMDEwMDA3NmMwYWMzZTgzYzI3NGVhNzk0ZWQ5Y2ZjYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/RNdSvfzHywJvstk0fy/giphy.gif)
 ![](https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzkyOWZlMmY3YjdiY2NiYjYyY2E3NjgwNWFlMjJlNDc3NWI3ZDQxYSZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/FUJQ8fxD7vC5zv3Io6/giphy.gif)
 
-## Choose between normal execution and state aware execution!
+## What it does
+
+**1. Parses the binary format by hand.** No libraries: the module preamble, every section (type, import, function,
+table, memory, global, export, start, element, data, code, custom), LEB128 integers, IEEE-754 floats, and the `0xFC`
+/ `0xFD` prefixed instructions. The custom `name` section is parsed too, so the debugger can show real function and
+local names.
+
+**2. Runs it on a spec-shaped runtime.** The runtime follows the
+[spec's runtime structure](https://webassembly.github.io/spec/core/exec/runtime.html): a store holding function,
+table, memory and global instances, a module of addresses into it, and a single stack of values, labels and frames.
+It supports structured control flow (`block`, `loop`, `if`/`else`, `br`, `br_if`, `return`), direct and indirect
+calls through tables, locals, linear memory loads and stores, and integer and float arithmetic and comparisons.
+Recursive factorial, Fibonacci and array manipulation in memory all run.
+
+**3. Records time.** Every export comes in two flavours: a normal function and a *time-travel* one. The time-travel
+version runs each instruction inside Immer's `produceWithPatches`, so it returns the full immutable state after
+every step plus the forward and backward patches between steps. The GUI uses them to scrub through the execution:
+stack, labels, frames, locals and memory at any point in time.
 
 ![](https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDY5NDVhNjk4ZTc2MzZiNzU1NTAxMWM0MDk0N2QwZDlkMzY3MDVjYiZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/9464tVcGjC4VieAaE1/giphy.gif)
 
-## Peek at the guide if you don't know what to do!
+## Bits I'm still happy with
 
-![](https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzNiMDA4MDFmMDgzN2E4NTM4YTI3Yjg2Zjg3Njc2ODQyOTAzNzYxYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/iZlSS0SKtDPJ7VQSZn/giphy.gif)
-
-# How is it structured?
-
----
-
-As the official documentation says:
-
-> WebAssembly programs are organized into modules, which are the unit of deployment, loading, and compilation.
-
-```ts
-export class WasmModule implements types.WASMModule {
-  constructor(
-    public readonly version: number,
-    public sections: types.WASMSection<any>[],
-  ) {}
-}
-export class Section<A> implements types.WASMSection<A> {
-  constructor(
-    public id: types.WASMSectionID,
-    public size: number,
-    public content: A[] | A | null,
-  ) {}
-}
-```
-
-Each module contains sections, depending on what it describes, and each section has a defined structure. You can see how I've parsed them on .src/sectionParser.ts and .src/helperParser.ts
-
-## Numeric values
-
-In WebAssembly most of the values, including section sizes and vector sizes, are encoded in LEB128. With the help of the wikipedia page, those are the functions I've made to decode them (signed and unsigned):
+**LEB128 decoding**, written from the Wikipedia description, which taught me how variable-length integers work:
 
 ```ts
 export const decodeUnsignedLeb128 = (input: Uint8Array): [number, number] => {
@@ -70,159 +61,13 @@ export const decodeUnsignedLeb128 = (input: Uint8Array): [number, number] => {
     if ((0x80 & byte) === 0) return [result, index];
   }
 };
-
-export const decodeSignedLeb128 = (input: Uint8Array): [number, number] => {
-  let result = 0;
-  let shift = 0;
-  let index = 0;
-  while (true) {
-    const byte = input[index++];
-    result |= (byte & 0x7f) << shift;
-    shift += 7;
-    if ((0x80 & byte) === 0) {
-      if (shift < 32 && (byte & 0x40) !== 0) {
-        return [result | (~0 << shift), index];
-      }
-      return [result, index];
-    }
-  }
-};
 ```
 
-# Module parsing
-
-This is the function that will return the syntax tree. On called functions inside the module I made sure to pass and check everytime the current index (the pointed byte index), it made the debugging easier.
-
-```ts
-export function parseModule(
-  bytes: Uint8Array,
-): [module: WasmModule, index: number] {
-  //WASM_BINARY_MAGIC && WASM_BINARY_VERSION
-  const preamble = [0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00];
-
-  for (let i = 0; i < 8; i++) {
-    if (preamble[i] != bytes[i]) throw new Error("Unexpected module preamble.");
-  }
-  let sectionIndex = 8;
-  let sections: Section<any>[] = [];
-  while (sectionIndex < bytes.byteLength) {
-    //looping through sections
-    // console.log(sectionIndex)
-    let [section, si] = parseSection(bytes, sectionIndex);
-    // @ts-ignore for now till I end implementing every section
-    sections.push(section);
-    sectionIndex = si; // should match the length of the module
-  }
-
-  return [new WasmModule(1, sections), sectionIndex];
-}
-```
-
-As you could imagine (and also see from the code) like every touring complete language WebAssembly has a bit of complexity on the bottom, so for every section I made sure to take in account every case, thanks to the documentation which is structured pretty well webassembly.github.io
-
-# Validation and execution
-
-I didn't bother on "validating" the code because that's what the wat2wasm compiler already does (every .wat file is compiled in .wasm format). So once I tested the parser I got right away on coding the execution.
-
-This is the method that creates the module instance. The instance is basically a collection of all the exported things from the module and other information I've added, like the parsed custom section (useful for function and local names in the debugging phase).
-
-```ts
-  static async instantiate(moduleMts: types.WebAssemblyMtsModule, importObject?: object): Promise<types.WebAssemblyMtsInstance>;
-  static async instantiate(bytes:Uint8Array, importObject?: object): Promise<types.WebAssemblyMtsInstantiatedSource>;
-
-  static async instantiate(moduleOrBytes: unknown, importObject?: object): Promise<types.WebAssemblyMtsInstantiatedSource | types.WebAssemblyMtsInstance> {
-      //import object is how many page of memory there are
-      if(moduleOrBytes instanceof Uint8Array) {
-          const [wmodule, custom]  = await this.compile(moduleOrBytes, importObject);
-          const instance:types.WebAssemblyMtsInstance = {exports: {}, exportsTT: {}, object: undefined, custom};
-
-          const instantiatedSource: types.WebAssemblyMtsInstantiatedSource = {module: wmodule, instance};
-          wmodule.exports.forEach(exp => {
-              if(exp.value.kind == "funcaddr"){
-                  instantiatedSource.instance.exports[exp.valName] = (...args: any[]) => {
-                      const funcRes:Op | Op[] = WebAssemblyMts.run(exp, ...args);
-
-                      // \/ this is to return directly vals, not Op consts \/
-                      if(funcRes instanceof Op){
-                          return funcRes.args;
-                      }else{
-                          // console.log("func res",funcRes)
-                          const returns:parserTypes.valType[] = [];
-                          funcRes.forEach(op=> {
-                              returns.push(op.args as parserTypes.valType)
-                          });
-                          return returns;
-                      }
-
-                  }
-                  // time travel
-                  instantiatedSource.instance.exportsTT[exp.valName] = (...args: any[]) => {
-                      const funcRes:{val: Op | Op[], stores: types.storeProducePatches} = WebAssemblyMts.runTT(exp, ...args);
-                      return funcRes;
-                  }
-              }
-              else if(exp.value.kind == "memaddr"){
-                  instantiatedSource.instance.exports[exp.valName] = WebAssemblyMts.store.mems[exp.value.val].data;
-              }
-          })
-          return instantiatedSource;
-
-      }else if(isWebAssemblyModule(moduleOrBytes)) {
-          const instantiatedSource: types.WebAssemblyMtsInstantiatedSource =
-          {module: moduleOrBytes, instance:{exports: {}, exportsTT: {}, object: undefined, custom: {}}};
-          moduleOrBytes.exports.forEach(exp => {
-
-              if(exp.value.kind == "funcaddr"){
-                  instantiatedSource.instance.exports[exp.valName] = (...args: any) => {
-                      return WebAssemblyMts.run(exp, ...args);
-                  }
-                  // time travel
-                  instantiatedSource.instance.exportsTT[exp.valName] = (...args: any) => {
-                      return WebAssemblyMts.runTT(exp, ...args);
-                  }
-              }
-          })
-          return instantiatedSource;
-      }
-      throw new Error("Bad input data");
-  }
-```
-
-Here the complexity rises up. We have new classes to introduce: stores, modules, labels and frames.
-We can picture the store as the container of the stack and all the instances needed for the execution. Instances contains raw values and other information depending on the section to execute:
-
-```ts
-export class WebAssemblyMtsStore implements types.Store {
-    [immerable] = true;
-    setAutoFreeze = false;
-    public stack: Op[];
-    constructor(public funcs: types.FuncInst[]=[], public tables: types.TableInst[]=[], public mems: types.MemInst[]=[],
-        public globals: types.GlobalInst[]=[], public exports: types.ExportInst[]=[]) {
-        this.stack = [];
-    }
-```
-
-The module is just the collection of the addresses for each element (types, funcs, tables, mems, globals...):
-
-```ts
-export type WebAssemblyMtsModule = {
-  types: WasmFuncType[];
-  funcs: FuncAddr[];
-  tables: TableAddr[];
-  mems: MemAddr[];
-  globals: GlobalAddr[];
-  elems: ElemAddr[];
-  datas: DataAddr[];
-  exports: ExportInst[];
-};
-```
-
-Labels are what will get pushed on the stack for every function (funcs) and block of code (blocks, loops, ifs, elses...), and will contain the arity & instructions to execute (OPs) inside them:
+**Labels and frames as stack entries**, like in the spec. A label carries its arity, its instructions and its own
+instruction pointer, so branching is "find the n-th label from the top of the stack":
 
 ```ts
 export class Label extends Op {
-  [immerable] = true;
-  setAutoFreeze = false;
   constructor(
     public arity: number,
     public instr: Op[],
@@ -236,45 +81,55 @@ export class Label extends Op {
 }
 ```
 
-Frames are also pushed in the stack, but will get created for every function or function call. They contain local variables (parameters and locally defined ones) and the entire module reference.
+**Making linear memory work with Immer.** Immer can't draft typed arrays, so memory is a `Proxy` over a `Map` that
+behaves like a byte array: every write is truncated to a byte, and Immer can track the changes and produce patches.
+See `createMemProxy` in [`src/exec/wasmm.ts`](src/exec/wasmm.ts).
 
-```ts
-export class Frame extends Op {
-  [immerable] = true;
-  setAutoFreeze = false;
-  constructor(
-    public locals: parserTypes.localsVal[],
-    public module: types.WebAssemblyMtsModule,
-    public currentFunc: number,
-  ) {
-    super(Opcode.Frame, []);
-  }
-}
+## Known limitations
+
+Looking back at it with fresh eyes (and the spec open), these are the main gaps:
+
+- **Number semantics are wrong in edge cases.** `i32.const` is decoded as unsigned LEB128 and integers are read
+  from at most 4 bytes, so negative and large constants come out wrong. i32 arithmetic doesn't wrap to 32 bits,
+  `div_s` rounds down instead of toward zero, and the hand-written float decoder doesn't handle zero, subnormals,
+  NaN or infinity.
+- **Missing instructions and features:** `global.get`/`global.set`, `br_table`, `select`, most SIMD and
+  bulk-memory execution, and real imports. There is no validation: I relied on `wat2wasm` producing valid modules.
+- **Never run against the official spec test suite**, which would have caught most of the above.
+- **Time travel is memory-hungry:** it keeps a deep copy of the whole state for every step instead of snapshots
+  plus replay.
+- **Tests were left mid-work:** a few `test.only` and one type error in `src/exec/operations.ts` hide most of the
+  suite. With those out of the way, 68 of the 80 tests pass.
+
+## Project layout
+
+```
+src/
+  parser.ts, sectionParser.ts, helperParser.ts   binary format → module tree
+  instructionsParser.ts, opcodes.ts              instruction decoding
+  leb128ToInt.ts                                 LEB128 decoding
+  exec/wasmm.ts                                  store, stack, run / runTT
+  exec/operations.ts                             instruction semantics
+  debugging/                                     state stringifier for the GUI
+tests/
+  wat/  wasm/                                    small test programs and their binaries
+  main/                                          Jest suites (parser, execution, memory, debugger)
 ```
 
-If you are interested to go deeper I suggest you to read the runtime structure https://webassembly.github.io/spec/core/exec/runtime.html and the API documentation https://webassembly.github.io/spec/js-api/index.html#webassembly-namespace
+The debugger UI lives in a separate repository: [wasmmts-gui](https://github.com/MirkoMassa/wasmmts-gui). The
+public demo that used to be linked here is no longer online.
 
-## Time travel debugger
+## Running it
 
-To implement the time travel functionality (saving all the states) I've created two functions similar to run() and executeInstructions(), but using produceWithPatches from the npm package Immer.
-
-```ts
- const produced = produceWithPatches(setupStore(this.store), (state)=>{
+```bash
+npm install
+npx jest
 ```
 
-like that I can save an immutable state copy of the Store object, after the label and frame push on the stack inside runTT(), and then after every instruction execution inside executeInstructionsTT.
-setupStore is a function I made to create a deep copy of the store (Immer by default has an autoFreeze functionality):
+## Further reading
 
-```ts
-let setupStore = (store: WebAssemblyMtsStore) => {
-  let result = structuredClone(store);
-  Object.setPrototypeOf(result, Object.getPrototypeOf(store));
-  result[immerable] = true;
-  console.log("store clone", result);
-  return result;
-};
-```
-
-To see the interface I made in React you can check the [front-end repository](https://github.com/MirkoMassa/wasmmts-gui).
+- [WebAssembly core specification](https://webassembly.github.io/spec/core/)
+- [WebAssembly JavaScript API](https://webassembly.github.io/spec/js-api/)
+- [Immer patches](https://immerjs.github.io/immer/patches)
 
 ![](https://media.tenor.com/P_-HUAtwhLwAAAAC/vegeta-dbz.gif)
