@@ -1,6 +1,10 @@
-<img src="https://i.imgur.com/DR3bkAe.png"  width="200" height="200" align="right"/>
+<div align="center">
 
-# wasmmTS — a time-travel WebAssembly interpreter
+<img src="https://i.imgur.com/DR3bkAe.png" width="120" alt="wasmmTS logo"/>
+
+<h1>wasmmTS</h1>
+
+<p><strong>A time-travel WebAssembly interpreter, written from scratch in TypeScript</strong></p>
 
 ![Status: archived](https://img.shields.io/badge/status-archived-lightgrey?style=for-the-badge)
 [![WebAssembly](https://img.shields.io/badge/WebAssembly-654FF0?style=for-the-badge&logo=WebAssembly&logoColor=white)](https://webassembly.org/)
@@ -8,10 +12,7 @@
 [![Immer](https://img.shields.io/badge/Immer-00E7C3?style=for-the-badge)](https://immerjs.github.io/immer/)
 [![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://github.com/MirkoMassa/wasmmts-gui)
 
-A WebAssembly interpreter written from scratch in TypeScript, straight from the
-[official specification](https://webassembly.github.io/spec/core/). It parses `.wasm` binaries, runs them on its
-own stack machine, and records **every single step** of the execution so you can move back and forth through it
-in a [React debugger](https://github.com/MirkoMassa/wasmmts-gui).
+</div>
 
 > **About this project.** I built wasmmTS in 2023, before starting university and before AI coding tools, as a
 > learning project. It's a toy: it reimplements, slower and less correctly, what every browser already does
@@ -23,7 +24,7 @@ in a [React debugger](https://github.com/MirkoMassa/wasmmts-gui).
 
 ## Contents
 
-- [Demo](#demo)
+- [Overview](#overview)
 - [Features](#features)
 - [How it works](#how-it-works)
 - [Instruction coverage](#instruction-coverage)
@@ -32,19 +33,25 @@ in a [React debugger](https://github.com/MirkoMassa/wasmmts-gui).
 - [Project structure](#project-structure)
 - [References](#references)
 
-## Demo
+## Overview
 
-The debugger UI lives in its own repository, [wasmmts-gui](https://github.com/MirkoMassa/wasmmts-gui). The public
-demo that used to be online is no longer available.
+wasmmTS reads `.wasm` binaries following the [official specification](https://webassembly.github.io/spec/core/),
+runs them on its own stack machine, and can record **every single step** of the execution. A
+[React front end](https://github.com/MirkoMassa/wasmmts-gui) lets you load a module, call its functions and move
+back and forth through the recorded states. The public demo is no longer online; the recordings below come from it.
 
-<table>
+<table align="center">
   <tr>
-    <td align="center"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjNlMmNlZjRiMDEwMDA3NmMwYWMzZTgzYzI3NGVhNzk0ZWQ5Y2ZjYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/RNdSvfzHywJvstk0fy/giphy.gif" width="400"/><br/><sub>Loading and running a module</sub></td>
-    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzkyOWZlMmY3YjdiY2NiYjYyY2E3NjgwNWFlMjJlNDc3NWI3ZDQxYSZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/FUJQ8fxD7vC5zv3Io6/giphy.gif" width="400"/><br/><sub>Inspecting the execution</sub></td>
+    <td align="center"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjNlMmNlZjRiMDEwMDA3NmMwYWMzZTgzYzI3NGVhNzk0ZWQ5Y2ZjYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/RNdSvfzHywJvstk0fy/giphy.gif" width="180" alt="Time-travel debugging"/></td>
+    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzkyOWZlMmY3YjdiY2NiYjYyY2E3NjgwNWFlMjJlNDc3NWI3ZDQxYSZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/FUJQ8fxD7vC5zv3Io6/giphy.gif" width="180" alt="Normal execution"/></td>
+    <td align="center"><img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDY5NDVhNjk4ZTc2MzZiNzU1NTAxMWM0MDk0N2QwZDlkMzY3MDVjYiZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/9464tVcGjC4VieAaE1/giphy.gif" width="180" alt="Switching execution mode"/></td>
+    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzNiMDA4MDFmMDgzN2E4NTM4YTI3Yjg2Zjg3Njc2ODQyOTAzNzYxYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/iZlSS0SKtDPJ7VQSZn/giphy.gif" width="180" alt="Built-in guide"/></td>
   </tr>
   <tr>
-    <td align="center"><img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDY5NDVhNjk4ZTc2MzZiNzU1NTAxMWM0MDk0N2QwZDlkMzY3MDVjYiZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/9464tVcGjC4VieAaE1/giphy.gif" width="400"/><br/><sub>Normal vs. time-travel execution</sub></td>
-    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzNiMDA4MDFmMDgzN2E4NTM4YTI3Yjg2Zjg3Njc2ODQyOTAzNzYxYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/iZlSS0SKtDPJ7VQSZn/giphy.gif" width="400"/><br/><sub>Built-in guide</sub></td>
+    <td align="center"><sub><b>Time travel</b><br/>step through stack,<br/>patches and memory</sub></td>
+    <td align="center"><sub><b>Normal run</b><br/>call a function,<br/>get the result</sub></td>
+    <td align="center"><sub><b>Two modes</b><br/>toggle time travel<br/>on and off</sub></td>
+    <td align="center"><sub><b>Guide</b><br/>built-in<br/>walkthrough</sub></td>
   </tr>
 </table>
 
