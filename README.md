@@ -21,108 +21,123 @@ in a [React debugger](https://github.com/MirkoMassa/wasmmts-gui).
 > TypeScript and 1,000 lines of tests, all written by reading the spec. Most of what I know about binary formats,
 > stack machines and debugging I learned here.
 
-![](https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjNlMmNlZjRiMDEwMDA3NmMwYWMzZTgzYzI3NGVhNzk0ZWQ5Y2ZjYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/RNdSvfzHywJvstk0fy/giphy.gif)
-![](https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzkyOWZlMmY3YjdiY2NiYjYyY2E3NjgwNWFlMjJlNDc3NWI3ZDQxYSZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/FUJQ8fxD7vC5zv3Io6/giphy.gif)
+## Contents
 
-## What it does
+- [Demo](#demo)
+- [Features](#features)
+- [How it works](#how-it-works)
+- [Instruction coverage](#instruction-coverage)
+- [Known limitations](#known-limitations)
+- [Getting started](#getting-started)
+- [Project structure](#project-structure)
+- [References](#references)
 
-**1. Parses the binary format by hand.** No libraries: the module preamble, every section (type, import, function,
-table, memory, global, export, start, element, data, code, custom), LEB128 integers, IEEE-754 floats, and the `0xFC`
-/ `0xFD` prefixed instructions. The custom `name` section is parsed too, so the debugger can show real function and
-local names.
+## Demo
 
-**2. Runs it on a spec-shaped runtime.** The runtime follows the
-[spec's runtime structure](https://webassembly.github.io/spec/core/exec/runtime.html): a store holding function,
-table, memory and global instances, a module of addresses into it, and a single stack of values, labels and frames.
-It supports structured control flow (`block`, `loop`, `if`/`else`, `br`, `br_if`, `return`), direct and indirect
-calls through tables, locals, linear memory loads and stores, and integer and float arithmetic and comparisons.
-Recursive factorial, Fibonacci and array manipulation in memory all run.
+The debugger UI lives in its own repository, [wasmmts-gui](https://github.com/MirkoMassa/wasmmts-gui). The public
+demo that used to be online is no longer available.
 
-**3. Records time.** Every export comes in two flavours: a normal function and a *time-travel* one. The time-travel
-version runs each instruction inside Immer's `produceWithPatches`, so it returns the full immutable state after
-every step plus the forward and backward patches between steps. The GUI uses them to scrub through the execution:
-stack, labels, frames, locals and memory at any point in time.
+<table>
+  <tr>
+    <td align="center"><img src="https://media0.giphy.com/media/v1.Y2lkPTc5MGI3NjExYjNlMmNlZjRiMDEwMDA3NmMwYWMzZTgzYzI3NGVhNzk0ZWQ5Y2ZjYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/RNdSvfzHywJvstk0fy/giphy.gif" width="400"/><br/><sub>Loading and running a module</sub></td>
+    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExYzkyOWZlMmY3YjdiY2NiYjYyY2E3NjgwNWFlMjJlNDc3NWI3ZDQxYSZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/FUJQ8fxD7vC5zv3Io6/giphy.gif" width="400"/><br/><sub>Inspecting the execution</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDY5NDVhNjk4ZTc2MzZiNzU1NTAxMWM0MDk0N2QwZDlkMzY3MDVjYiZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/9464tVcGjC4VieAaE1/giphy.gif" width="400"/><br/><sub>Normal vs. time-travel execution</sub></td>
+    <td align="center"><img src="https://media4.giphy.com/media/v1.Y2lkPTc5MGI3NjExMzNiMDA4MDFmMDgzN2E4NTM4YTI3Yjg2Zjg3Njc2ODQyOTAzNzYxYyZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/iZlSS0SKtDPJ7VQSZn/giphy.gif" width="400"/><br/><sub>Built-in guide</sub></td>
+  </tr>
+</table>
 
-![](https://media2.giphy.com/media/v1.Y2lkPTc5MGI3NjExZDY5NDVhNjk4ZTc2MzZiNzU1NTAxMWM0MDk0N2QwZDlkMzY3MDVjYiZlcD12MV9pbnRlcm5hbF9naWZzX2dpZklkJmN0PWc/9464tVcGjC4VieAaE1/giphy.gif)
+## Features
 
-## Bits I'm still happy with
+| Area | What's implemented |
+| --- | --- |
+| **Binary parser** | Module preamble, all 13 section types, LEB128 integers, IEEE-754 floats, `0xFC` / `0xFD` prefixed instructions. No external libraries. |
+| **Name section** | Function and local names from the custom `name` section, shown in the debugger instead of indices. |
+| **Runtime** | Store, module instances, addresses, and a single stack of values, labels and frames, as described in the spec. |
+| **Control flow** | `block`, `loop`, `if`/`else`, `br`, `br_if`, `return`, direct calls and indirect calls through tables. |
+| **Memory** | Linear memory with typed loads and stores. |
+| **Time travel** | A second version of every exported function that records the full state after each instruction, plus the patches to move between states. |
+| **JS-like API** | `WebAssemblyMts.instantiate(bytes)` returns `exports` (normal run) and `exportsTT` (time-travel run), mirroring the browser's `WebAssembly` API. |
 
-**LEB128 decoding**, written from the Wikipedia description, which taught me how variable-length integers work:
+## How it works
 
-```ts
-export const decodeUnsignedLeb128 = (input: Uint8Array): [number, number] => {
-  let result = 0;
-  let shift = 0;
-  let index = 0;
-  while (true) {
-    const byte = input[index++];
-    result |= (byte & 0x7f) << shift;
-    shift += 7;
-    if ((0x80 & byte) === 0) return [result, index];
-  }
-};
+```mermaid
+flowchart LR
+    A[".wasm bytes"] --> B["parseModule<br/>module tree"]
+    B --> C["compile<br/>store + addresses"]
+    C --> D["instantiate<br/>exports"]
+    D --> E["exports.f()<br/>result"]
+    D --> F["exportsTT.f()<br/>result + every state"]
+    F --> G["React debugger"]
 ```
 
-**Labels and frames as stack entries**, like in the spec. A label carries its arity, its instructions and its own
-instruction pointer, so branching is "find the n-th label from the top of the stack":
+### 1. Parsing
 
-```ts
-export class Label extends Op {
-  constructor(
-    public arity: number,
-    public instr: Op[],
-    public type: WasmFuncType | parserTypes.valType | undefined,
-    public instrIndex: number = 0,
-    public isblock: Boolean = false,
-    public parameters: Op[] = [],
-  ) {
-    super(Opcode.Label, []);
-  }
-}
-```
+[`parser.ts`](src/parser.ts) checks the preamble and reads one section at a time;
+[`sectionParser.ts`](src/sectionParser.ts) and [`helperParser.ts`](src/helperParser.ts) decode each section, and
+[`instructionsParser.ts`](src/instructionsParser.ts) turns function bodies into a tree of instructions, with
+`block`, `loop` and `if` holding their nested bodies. Every parse function takes and returns the current byte
+index, which made debugging the parser much easier.
 
-**Making linear memory work with Immer.** Immer can't draft typed arrays, so memory is a `Proxy` over a `Map` that
-behaves like a byte array: every write is truncated to a byte, and Immer can track the changes and produce patches.
-See `createMemProxy` in [`src/exec/wasmm.ts`](src/exec/wasmm.ts).
+### 2. Runtime model
+
+| Structure | Role |
+| --- | --- |
+| **Store** | Owns every function, table, memory and global instance, plus the stack. |
+| **Module** | Addresses pointing into the store for each type, function, table, memory, global and export. |
+| **Frame** | Pushed on each call: the function's locals and a reference to its module. |
+| **Label** | Pushed for each function body and block: arity, instructions and its own instruction pointer. A branch to depth *n* means "find the *n*-th label from the top of the stack". |
+
+### 3. Execution
+
+[`exec/wasmm.ts`](src/exec/wasmm.ts) runs a loop: take the topmost label, execute its next instruction, and
+when the label runs out of instructions pop it, keeping as many values as its arity. The semantics of each
+instruction live in [`exec/operations.ts`](src/exec/operations.ts).
+
+### 4. Time travel
+
+1. The store is deep-copied with `structuredClone`, so it's independent of the normal run.
+2. Every instruction runs inside Immer's `produceWithPatches`, which returns the next immutable state, the patches
+   to reach it, and the inverse patches to go back.
+3. The GUI moves through the list of states to show stack, labels, frames, locals and memory at any step.
+
+Immer can't draft typed arrays, so linear memory is a `Proxy` over a `Map` that behaves like a byte array: each
+write is truncated to one byte, and Immer can track it like any other object (`createMemProxy` in
+[`exec/wasmm.ts`](src/exec/wasmm.ts)).
+
+## Instruction coverage
+
+About 90 opcodes are executed; everything below is parsed, but only the first column runs.
+
+| Category | Executed | Not executed |
+| --- | --- | --- |
+| Control | `unreachable` `nop` `block` `loop` `if` `else` `br` `br_if` `return` `call` `call_indirect` | `br_table` |
+| Reference | `ref.null` `ref.is_null` `ref.func` | |
+| Variable | `local.get` `local.set` `local.tee` | `global.get` `global.set` |
+| Parametric | | `drop` `select` |
+| Memory | `load` and `store` for all four types, `store8/16/32` | narrow loads (`load8`, `load16`, `load32`), `memory.size`, `memory.grow`, bulk memory |
+| Numeric | `const`, `add` `sub` `mul` `div`, all comparisons, `eqz`, `popcnt`, `i32.rem_u` | bitwise ops, shifts and rotations, `clz` `ctz`, other remainders, float unary ops, `min`/`max`, conversions |
+| Table | | all table instructions |
+| Vector (SIMD) | | all |
 
 ## Known limitations
 
-Looking back at it with fresh eyes (and the spec open), these are the main gaps:
+| Area | Issue |
+| --- | --- |
+| **Integer constants** | `i32.const` is decoded as unsigned LEB128 and integers are read from at most 4 bytes, so negative and large constants come out wrong. |
+| **Integer arithmetic** | i32 results don't wrap to 32 bits, and `div_s` rounds down instead of toward zero. |
+| **Floats** | The hand-written IEEE-754 decoder doesn't handle zero, subnormals, NaN or infinity. |
+| **Imports** | Imported functions are placeholders. |
+| **Data segments** | Parsed, but not copied into memory at instantiation, so memory always starts empty. |
+| **Validation** | None: it relies on `wat2wasm` producing valid modules. |
+| **Conformance** | Never run against the official spec test suite, which would have caught most of the above. |
+| **Time travel** | Keeps a full copy of the state for every step instead of snapshots plus replay, so memory grows with the length of the run. |
+| **Tests** | All 80 pass, but they use small hand-written programs and don't cover these edge cases. |
 
-- **Number semantics are wrong in edge cases.** `i32.const` is decoded as unsigned LEB128 and integers are read
-  from at most 4 bytes, so negative and large constants come out wrong. i32 arithmetic doesn't wrap to 32 bits,
-  `div_s` rounds down instead of toward zero, and the hand-written float decoder doesn't handle zero, subnormals,
-  NaN or infinity.
-- **Missing instructions and features:** `global.get`/`global.set`, `br_table`, `select`, most SIMD and
-  bulk-memory execution, and real imports. There is no validation: I relied on `wat2wasm` producing valid modules.
-- **Never run against the official spec test suite**, which would have caught most of the above.
-- **Time travel is memory-hungry:** it keeps a deep copy of the whole state for every step instead of snapshots
-  plus replay.
-- **The tests only cover the happy path.** All 80 pass, but they use small hand-written programs, so they don't
-  catch the edge cases above.
+## Getting started
 
-## Project layout
-
-```
-src/
-  parser.ts, sectionParser.ts, helperParser.ts   binary format → module tree
-  instructionsParser.ts, opcodes.ts              instruction decoding
-  leb128ToInt.ts                                 LEB128 decoding
-  exec/wasmm.ts                                  store, stack, run / runTT
-  exec/operations.ts                             instruction semantics
-  debugging/                                     state stringifier for the GUI
-example.ts                                       runs fac.wasm normally and with time travel
-tests/
-  wat/  wasm/                                    small test programs and their binaries
-  main/                                          Jest suites (parser, execution, memory, debugger)
-```
-
-The debugger UI lives in a separate repository: [wasmmts-gui](https://github.com/MirkoMassa/wasmmts-gui). The
-public demo that used to be linked here is no longer online.
-
-## Running it
-
-Requires Node.js 18 or later.
+**Requirements:** Node.js 18 or later.
 
 ```bash
 npm install
@@ -131,8 +146,7 @@ npm test
 
 This runs the 80 Jest tests for the parser, the interpreter, memory and the time-travel debugger.
 
-To run a module yourself, [`example.ts`](example.ts) loads `tests/wasm/fac.wasm` (a recursive factorial) and calls
-it both ways:
+[`example.ts`](example.ts) loads `tests/wasm/fac.wasm`, a recursive factorial, and calls it both ways:
 
 ```bash
 npx ts-node example.ts
@@ -147,9 +161,32 @@ const { stores } = instance.exportsTT.fac(5); // same call, time-travel mode
 console.log(`${stores.states.length} recorded states`); // one state per step
 ```
 
-## Further reading
+## Project structure
+
+```
+src/
+├── parser.ts               module preamble and section loop
+├── sectionParser.ts        one parser per section
+├── helperParser.ts         shared decoders (types, limits, names, expressions)
+├── instructionsParser.ts   instruction and immediate decoding
+├── opcodes.ts              opcode tables
+├── leb128ToInt.ts          LEB128 decoding
+├── exec/
+│   ├── wasmm.ts            store, stack, compile / instantiate / run / runTT
+│   ├── operations.ts       instruction semantics
+│   └── export.ts           exported functions (normal and time-travel)
+└── debugging/              state stringifier for the GUI
+tests/
+├── wat/                    test programs in text format
+├── wasm/                   the same programs compiled with wat2wasm
+└── main/                   Jest suites
+example.ts                  usage example
+```
+
+## References
 
 - [WebAssembly core specification](https://webassembly.github.io/spec/core/)
+- [Runtime structure](https://webassembly.github.io/spec/core/exec/runtime.html)
 - [WebAssembly JavaScript API](https://webassembly.github.io/spec/js-api/)
 - [Immer patches](https://immerjs.github.io/immer/patches)
 
