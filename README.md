@@ -1,7 +1,4 @@
 <div align="center">
-
-<img src="https://i.imgur.com/DR3bkAe.png" width="120" alt="wasmmTS logo"/>
-
 <h1>wasmmTS</h1>
 
 <p><strong>A time-travel WebAssembly interpreter, written from scratch in TypeScript</strong></p>
