@@ -883,7 +883,6 @@ export class WebAssemblyMts {
     bytes: Uint8Array,
     importObject: Object | undefined,
   ): Promise<[types.WebAssemblyMtsModule, object]> {
-    console.log("Compiling...");
     //call parser on the bytes
     let [moduleTree, length] = parseModule(bytes);
 
@@ -1085,7 +1084,6 @@ export class WebAssemblyMts {
       WebAssemblyMts.store.exports.push(exports);
       mtsModule.exports.push(exports);
     }
-    console.log("exiting.");
     return [mtsModule, customSection];
     //returned module is basically the parse tree
     //compile does not run the code at all

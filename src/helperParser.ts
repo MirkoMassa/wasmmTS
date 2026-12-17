@@ -424,15 +424,10 @@ export function parseCustomNameSection(
       break;
     }
     default: {
-      const bytesPosOutput = bytes.slice(index, index + 4);
-      let bytesStrOutput: string = "";
-      bytesPosOutput.forEach(
-        (byte) =>
-          (bytesStrOutput = bytesStrOutput.concat(`${byte.toString(16)} `)),
-      );
-      throw new Error(
-        `Unrecognized custom subSection ID (got ${subsecId} at ${bytesStrOutput})`,
-      );
+      // subsections not handled here (e.g. label, memory, global names): skip them
+      names = [];
+      index += size;
+      break;
     }
   }
   return [{ subsecId, names }, index];

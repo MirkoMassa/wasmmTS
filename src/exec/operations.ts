@@ -76,9 +76,10 @@ export function convertValTypeToOpCode(vt: valType): Opcode {
 }
 
 function isFuncRef(x: unknown): x is FuncRef {
-  // @ts-ignore
   return (
-    typeof x == "object" && x != null && x.type !== undefined && x.type === 0x70
+    typeof x == "object" &&
+    x != null &&
+    (x as { type?: unknown }).type === 0x70
   );
 }
 function isValType(type: unknown): boolean {

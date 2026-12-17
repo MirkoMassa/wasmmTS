@@ -423,7 +423,7 @@ export function parseCode(bytes: Uint8Array, index: number): types.code[] {
       index,
       codeSize - (index - oldIndex),
     );
-    if (body[body.length - 2].id != Opcode.Return) {
+    if (body.length < 2 || body[body.length - 2].id != Opcode.Return) {
       body.pop();
       body.push(new helperParser.Op(Opcode.Return, []));
       body.push(new helperParser.Op(Opcode.End, []));

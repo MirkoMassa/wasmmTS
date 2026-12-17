@@ -13,7 +13,6 @@ export function createExports(
   instantiatedSource: WebAssemblyMtsInstantiatedSource,
 ) {
   exportInstances.forEach((exp) => {
-    console.log("exporting...", exp.value.kind);
     if (exp.value.kind == "funcaddr") {
       exportFunctions(exp, instantiatedSource);
       // }else if(exp.value.kind == "memaddr"){

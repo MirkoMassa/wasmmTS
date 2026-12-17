@@ -8,7 +8,7 @@ import * as execute from "../../src/exec/operations";
 import fs from "fs";
 
 describe("RunTest", () => {
-  test.only("popcnt", async () => {
+  test("popcnt", async () => {
     const buffer = fs.readFileSync("./tests/wasm/popcnt.wasm");
     const inst = await WMTS.WebAssemblyMts.instantiate(buffer);
     const exportsTT = inst.instance.exportsTT;

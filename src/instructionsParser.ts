@@ -297,7 +297,6 @@ export function parseFloat64(bytes: Uint8Array): number {
   let exponent = ((value & exponentMask) >> BigInt(52)) - exponentBias;
   const mantissaMask = 0x000fffffffffffffn;
   mantissa = (value & mantissaMask) | (1n << BigInt(52));
-  console.log("f32~", result, exponent, mantissa);
   for (let i = 52; i >= 0; i--) {
     if (Number(mantissa & (1n << BigInt(i))))
       result += 2 ** (Number(exponent) - (52 - i));

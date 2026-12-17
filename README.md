@@ -98,8 +98,8 @@ Looking back at it with fresh eyes (and the spec open), these are the main gaps:
 - **Never run against the official spec test suite**, which would have caught most of the above.
 - **Time travel is memory-hungry:** it keeps a deep copy of the whole state for every step instead of snapshots
   plus replay.
-- **Tests were left mid-work:** a few `test.only` and one type error in `src/exec/operations.ts` hide most of the
-  suite. With those out of the way, 68 of the 80 tests pass.
+- **The tests only cover the happy path.** All 80 pass, but they use small hand-written programs, so they don't
+  catch the edge cases above.
 
 ## Project layout
 
@@ -111,6 +111,7 @@ src/
   exec/wasmm.ts                                  store, stack, run / runTT
   exec/operations.ts                             instruction semantics
   debugging/                                     state stringifier for the GUI
+example.ts                                       runs fac.wasm normally and with time travel
 tests/
   wat/  wasm/                                    small test programs and their binaries
   main/                                          Jest suites (parser, execution, memory, debugger)
@@ -121,9 +122,29 @@ public demo that used to be linked here is no longer online.
 
 ## Running it
 
+Requires Node.js 18 or later.
+
 ```bash
 npm install
-npx jest
+npm test
+```
+
+This runs the 80 Jest tests for the parser, the interpreter, memory and the time-travel debugger.
+
+To run a module yourself, [`example.ts`](example.ts) loads `tests/wasm/fac.wasm` (a recursive factorial) and calls
+it both ways:
+
+```bash
+npx ts-node example.ts
+```
+
+```ts
+const { instance } = await WebAssemblyMts.instantiate(bytes);
+
+console.log(instance.exports.fac(5)); // 120
+
+const { stores } = instance.exportsTT.fac(5); // same call, time-travel mode
+console.log(`${stores.states.length} recorded states`); // one state per step
 ```
 
 ## Further reading
